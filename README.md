@@ -1,5 +1,7 @@
 # Vodka 0.7.7 · RTX 4070 — pruebas de estabilidad exitosas
 
+> **Novedad (18/12/2026): perfil 2 en 1440p / DLSS Quality validado durante ~3 h 51 min acumulados sin crasheos, incluyendo una sesión de casi 3 horas.** Ver [resultados y configuración del perfil 2](#6-perfil-2--qhd-2560--1440-dlss-quality-estabilidad-validada). Las secciones 1–5 conservan el diagnóstico y perfil base histórico.
+
 > **Resultado: ÉXITO REPRODUCIDO ✅** — 17 de diciembre de 2026. Dos sesiones registradas sin cierres inesperados: **1 h 41 min 59 s en total**, con 43,3 y 49,9 FPS promedio estimados en juego. No constituye una garantía de estabilidad permanente.
 
 ## 1. Plataforma de prueba
@@ -87,3 +89,58 @@ Conservar el perfil estable y modificar **una sola variable por prueba**. Usar u
 ---
 
 Este repositorio es una bitácora de pruebas de rendimiento y diagnóstico. No contiene archivos del juego, ejecutables, mods, registros crudos ni rutas personales.
+
+
+## 6. Perfil 2 — QHD (2560 × 1440), DLSS Quality: estabilidad validada
+
+**Actualización del 18/12/2026:** tres sesiones consecutivas documentadas sin cierres inesperados, con un total aproximado de **3 h 51 min 18 s** de sesión en QHD. La prueba larga superó ampliamente el objetivo de 45–60 minutos. Mantener este perfil como referencia antes de experimentar con nuevos ajustes.
+
+### Configuración reproducible del perfil 2
+
+| Ajuste | Valor |
+|---|---|
+| Vodka / GPU / controlador | 0.7.7 / RTX 4070 / NVIDIA 621.47 |
+| Consola / resolución | Series X / 2560 × 1440 (QHD, llamado 2K) |
+| Reescalado | DLSS Quality, modelo predeterminado |
+| Ray tracing | Hardware |
+| Frame Generation | Desactivado al inicio, sin activación registrada |
+| MFG Unlocker / Async Compute / Frame Warp | Desactivados |
+| NVIDIA Reflex | Activado |
+| Límite de FPS | 60 |
+| Motion blur / profundidad de campo | Desactivados |
+| VSync / Allow Tearing | Desactivado / Activado |
+| DLSS INT8 | Desactivado |
+| Presupuestos de streaming y VRAM | Predeterminados, sin límites manuales |
+| Preparación de shaders | Completa (full); pipelines perezosos desactivados |
+| Alertas de rendimiento | Siempre |
+| Detalles de fallos de GPU (DRED) | Activado |
+| Memoria virtual | Administrada por Windows |
+
+Los ajustes principales se confirman en el arranque del registro de la sesión larga; el resto se verificó en la configuración local del lanzador (perfil 2 activo). DRED y alertas son herramientas diagnósticas, no reparaciones demostradas.
+
+### Resultados de las pruebas en 1440p
+
+| Sesión (hora local Chile) | DLSS | Duración total | FPS promedio de juego | VRAM máxima registrada (MB) | RAM libre mínima (MB) | Resultado |
+|---|---|---:|---:|---:|---:|---|
+| Prueba inicial 1 | Ultra Quality | 14 min 02 s | 42,2 | 9.626 | — | Falló: 0xC0000005 |
+| Prueba inicial 2 | Ultra Quality | 12 min 16 s | 47,3 | 9.493 | — | Falló: 0xC0000005 |
+| 17/12, 20:16:44–20:37:35 | Quality | 20 min 51 s | 39,5 | 8.953 | 9.840 | Éxito |
+| 17/12, 20:40:45–21:15:45 | Quality | 35 min | 40,2 | 9.360 | 7.028 | Éxito, uso de mod reportado |
+| 17–18/12, ~21:47:11–00:42:38 | Quality | **~2 h 55 min 27 s** | **40,5** | 10.496 | 8.475 | **Éxito extendido** |
+
+### Sesión extendida: detalle técnico
+
+- 2.077 muestras de FPS; promedio general 42,1 FPS. 1.907 muestras con al menos 1.000 draws/frame: promedio aritmético 40,5 FPS. Extremos periódicos: 7,2–60,1 FPS; 85 muestras filtradas por debajo de 30 FPS.
+- 491 resúmenes de memoria: RAM máxima del proceso 12.512 MB; VRAM máxima 10.496 MB; margen mínimo del presupuesto gráfico 522 MB. Cero muestras al límite o por encima del objetivo de VRAM; cero rechazos en los contadores de ventanas y pool. El contador interno no_room llegó a 427, por lo que sí se observaron restricciones/reutilización interna, sin agotamiento global registrado.
+- 153 advertencias de tirones (hitch); ningún error fatal, 0xC0000005, error ZLIB o pérdida de dispositivo detectado en el registro. Final registrado: Game stopped. No implica fluidez perfecta ni ausencia garantizada de fallos futuros.
+- El archivo exportado contiene las últimas 8.000 líneas y comienza después del arranque. Se recuperó el registro local completo para incluir la sesión desde el inicio; la duración se aproxima desde el primer mensaje con hora hasta la detención. Los FPS de juego se estiman con el filtro de draws/frame descrito anteriormente; no equivalen a un benchmark controlado ni a un mínimo instantáneo.
+
+### Diagnóstico y cambios realizados antes del éxito en QHD
+
+1. Se conservó el controlador NVIDIA 621.47 y el perfil NVIDIA de shaders tras las pruebas exitosas a 1920 × 1200.
+2. El aumento de resolución a QHD con DLSS Ultra Quality produjo dos cierres alrededor de los 12–14 minutos, en situaciones narrativas similares según el usuario. Los presupuestos de memoria no se saturaron en las mediciones disponibles.
+3. Se completó la preparación de 25.985 shaders: 25.758 pipelines, 25.752 en caché, 227 omitidos y 0 recién traducidos. Se examinó además una advertencia de descompresión ZLIB de un bloque de terreno: 20 lecturas locales de comprobación dieron resultados correctos; no se pudo atribuir a ella los cierres.
+4. Se cambió DLSS de Ultra Quality a Quality manteniendo QHD. Se habilitaron las alertas de rendimiento y los detalles de fallos de GPU, conservando Frame Generation, Async Compute y MFG Unlocker desactivados.
+5. Se realizaron tres sesiones exitosas. En la segunda se reportó uso de GTA6 Master para generar vehículos; se observaron caídas a 25,8 FPS y recuperación posterior, sin cierre inesperado. El registro no identifica por sí mismo las acciones del mod ni certifica su compatibilidad general. No se distribuye el mod.
+
+**Conclusión:** el perfil 2 ofrece evidencia sólida de estabilidad en este PC en las condiciones probadas. Los registros no sustentan la hipótesis de un cierre automático por agotamiento de RAM/VRAM; tampoco descartan restricciones internas o fallos de memoria de otra clase. No es posible aislar un único ajuste como causa de la mejora. Para futuras pruebas, conservar este perfil y duplicarlo en un perfil experimental, modificando una variable por vez y comparando escenas equivalentes.
